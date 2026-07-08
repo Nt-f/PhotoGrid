@@ -41,7 +41,7 @@ function clampInt(n: number, min: number, max: number): number {
 	return clamp(Math.round(n), min, max);
 }
 
-class GridState {
+export class GridDocument {
 	#rows = $state(3);
 	#cols = $state(3);
 	gapPx = $state(8);
@@ -49,8 +49,9 @@ class GridState {
 	customWidth = $state(1080);
 	customHeight = $state(1350);
 	backgroundColor = $state('#ffffff');
+	borderWidth = $state(0);
+	borderColor = $state('#000000');
 
-	mediaLibrary = $state<MediaImage[]>([]);
 	placements = new SvelteMap<string, CellPlacement>();
 	selected = $state<{ row: number; col: number } | null>(null);
 	contextMenu = $state<{ row: number; col: number; x: number; y: number } | null>(null);
@@ -144,6 +145,131 @@ class GridState {
 			this.selected = null;
 		}
 	}
+}
+
+class GridWorkspace {
+	mediaLibrary = $state<MediaImage[]>([]);
+	documents = $state<GridDocument[]>([new GridDocument()]);
+	activeIndex = $state(0);
+
+	get active(): GridDocument {
+		return this.documents[this.activeIndex];
+	}
+
+	get rows() {
+		return this.active.rows;
+	}
+	set rows(n: number) {
+		this.active.rows = n;
+	}
+
+	get cols() {
+		return this.active.cols;
+	}
+	set cols(n: number) {
+		this.active.cols = n;
+	}
+
+	get gapPx() {
+		return this.active.gapPx;
+	}
+	set gapPx(n: number) {
+		this.active.gapPx = n;
+	}
+
+	get presetIndex() {
+		return this.active.presetIndex;
+	}
+	set presetIndex(n: number) {
+		this.active.presetIndex = n;
+	}
+
+	get customWidth() {
+		return this.active.customWidth;
+	}
+
+	get customHeight() {
+		return this.active.customHeight;
+	}
+
+	get backgroundColor() {
+		return this.active.backgroundColor;
+	}
+	set backgroundColor(c: string) {
+		this.active.backgroundColor = c;
+	}
+
+	get borderWidth() {
+		return this.active.borderWidth;
+	}
+	set borderWidth(n: number) {
+		this.active.borderWidth = n;
+	}
+
+	get borderColor() {
+		return this.active.borderColor;
+	}
+	set borderColor(c: string) {
+		this.active.borderColor = c;
+	}
+
+	get preset() {
+		return this.active.preset;
+	}
+
+	get placements() {
+		return this.active.placements;
+	}
+
+	get selected() {
+		return this.active.selected;
+	}
+	set selected(s: { row: number; col: number } | null) {
+		this.active.selected = s;
+	}
+
+	get contextMenu() {
+		return this.active.contextMenu;
+	}
+	set contextMenu(m: { row: number; col: number; x: number; y: number } | null) {
+		this.active.contextMenu = m;
+	}
+
+	setCustomResolution(width: number, height: number) {
+		this.active.setCustomResolution(width, height);
+	}
+
+	key(row: number, col: number): string {
+		return this.active.key(row, col);
+	}
+
+	placementAt(row: number, col: number): CellPlacement | undefined {
+		return this.active.placementAt(row, col);
+	}
+
+	setPlacement(row: number, col: number, imageId: string) {
+		this.active.setPlacement(row, col, imageId);
+	}
+
+	deletePlacement(row: number, col: number) {
+		this.active.deletePlacement(row, col);
+	}
+
+	zoomSelected(delta: number) {
+		this.active.zoomSelected(delta);
+	}
+
+	panSelected(panXFraction: number, panYFraction: number) {
+		this.active.panSelected(panXFraction, panYFraction);
+	}
+
+	selectCell(row: number, col: number) {
+		this.active.selectCell(row, col);
+	}
+
+	clearSelection() {
+		this.active.clearSelection();
+	}
 
 	async importFiles(fileList: FileList) {
 		const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
@@ -163,6 +289,41 @@ class GridState {
 		);
 		this.mediaLibrary.push(...newImages);
 	}
+
+	addDocument() {
+		this.documents.push(new GridDocument());
+		this.activeIndex = this.documents.length - 1;
+	}
+
+	duplicateDocument(index: number) {
+		const src = this.documents[index];
+		const clone = new GridDocument();
+		clone.rows = src.rows;
+		clone.cols = src.cols;
+		clone.gapPx = src.gapPx;
+		clone.presetIndex = src.presetIndex;
+		clone.setCustomResolution(src.customWidth, src.customHeight);
+		clone.backgroundColor = src.backgroundColor;
+		clone.borderWidth = src.borderWidth;
+		clone.borderColor = src.borderColor;
+		for (const [k, v] of src.placements) clone.placements.set(k, { ...v });
+		this.documents.splice(index + 1, 0, clone);
+		this.activeIndex = index + 1;
+	}
+
+	deleteDocument(index: number) {
+		if (this.documents.length <= 1) return;
+		this.documents.splice(index, 1);
+		if (this.activeIndex >= this.documents.length) {
+			this.activeIndex = this.documents.length - 1;
+		} else if (this.activeIndex > index) {
+			this.activeIndex -= 1;
+		}
+	}
+
+	switchTo(index: number) {
+		if (index >= 0 && index < this.documents.length) this.activeIndex = index;
+	}
 }
 
-export const gridState = new GridState();
+export const gridState = new GridWorkspace();

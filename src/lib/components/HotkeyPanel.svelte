@@ -5,7 +5,8 @@
 		['Drag on photo', 'Reposition'],
 		['+ / −', 'Zoom in / out'],
 		['Delete / Backspace', 'Remove photo'],
-		['Right-click', 'Delete via menu']
+		['Right-click', 'Delete via menu'],
+		['[ / ]', 'Previous / next grid']
 	];
 </script>
 

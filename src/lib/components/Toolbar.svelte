@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { gridState, PRESETS } from '$lib/state/grid-state.svelte';
-	import { exportGrid } from '$lib/utils/export';
+	import { exportGrid, exportAllGrids } from '$lib/utils/export';
 
 	let fileInput: HTMLInputElement | undefined = $state();
 	let exporting = $state(false);
@@ -24,7 +24,16 @@
 	async function handleExport() {
 		exporting = true;
 		try {
-			await exportGrid(gridState);
+			await exportGrid(gridState, gridState.mediaLibrary);
+		} finally {
+			exporting = false;
+		}
+	}
+
+	async function handleExportAll() {
+		exporting = true;
+		try {
+			await exportAllGrids(gridState.documents, gridState.mediaLibrary);
 		} finally {
 			exporting = false;
 		}
@@ -124,6 +133,27 @@
 		/>
 	</label>
 
+	<label class="flex flex-col gap-1">
+		<span class="text-xs text-neutral-400">Border (px)</span>
+		<input
+			type="number"
+			min="0"
+			max="100"
+			value={gridState.borderWidth}
+			onchange={(e) => (gridState.borderWidth = Number((e.currentTarget as HTMLInputElement).value))}
+			class="w-16 rounded border border-white/10 bg-neutral-800 px-2 py-1"
+		/>
+	</label>
+
+	<label class="flex flex-col gap-1">
+		<span class="text-xs text-neutral-400">Border Color</span>
+		<input
+			type="color"
+			bind:value={gridState.borderColor}
+			class="h-8 w-12 rounded border border-white/10 bg-neutral-800"
+		/>
+	</label>
+
 	<div class="ml-auto flex gap-2">
 		<input
 			bind:this={fileInput}
@@ -145,6 +175,13 @@
 			class="rounded bg-sky-600 px-4 py-2 font-medium hover:bg-sky-500 disabled:opacity-50"
 		>
 			{exporting ? 'Exporting…' : 'Export PNG'}
+		</button>
+		<button
+			onclick={handleExportAll}
+			disabled={exporting}
+			class="rounded bg-neutral-700 px-4 py-2 font-medium hover:bg-neutral-600 disabled:opacity-50"
+		>
+			{exporting ? 'Exporting…' : 'Export All'}
 		</button>
 	</div>
 </div>

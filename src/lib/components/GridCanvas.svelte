@@ -22,6 +22,7 @@
 		)
 	);
 	const displayCellH = $derived(aspect > 0 ? displayCellW / aspect : 0);
+	const displayBorderPx = $derived(gridState.borderWidth * displayScale);
 
 	function handleWindowClick(e: MouseEvent) {
 		const target = e.target as HTMLElement;
@@ -47,7 +48,14 @@
 		>
 			{#each { length: gridState.rows }, row}
 				{#each { length: gridState.cols }, col}
-					<GridCell {row} {col} {displayCellW} {displayCellH} />
+					<GridCell
+						{row}
+						{col}
+						{displayCellW}
+						{displayCellH}
+						{displayBorderPx}
+						borderColor={gridState.borderColor}
+					/>
 				{/each}
 			{/each}
 		</div>

@@ -1,18 +1,19 @@
 import { cellAspect, cellPixelSize, computeSourceRect } from './crop-math';
-import type { MediaImage } from '$lib/state/grid-state.svelte';
+import type { CellPlacement, MediaImage } from '$lib/state/grid-state.svelte';
 
-interface ExportableState {
+export interface ExportableState {
 	preset: { width: number; height: number };
 	rows: number;
 	cols: number;
 	gapPx: number;
 	backgroundColor: string;
-	placements: Map<string, { imageId: string; userZoom: number; panXFraction: number; panYFraction: number }>;
-	mediaLibrary: MediaImage[];
+	borderWidth: number;
+	borderColor: string;
+	placements: Map<string, CellPlacement>;
 }
 
-export async function exportGrid(state: ExportableState): Promise<void> {
-	const { preset, rows, cols, gapPx, backgroundColor, placements, mediaLibrary } = state;
+function buildGridCanvas(state: ExportableState, mediaLibrary: MediaImage[]): HTMLCanvasElement {
+	const { preset, rows, cols, gapPx, backgroundColor, borderWidth, borderColor, placements } = state;
 
 	const canvas = document.createElement('canvas');
 	canvas.width = preset.width;
@@ -44,18 +45,50 @@ export async function exportGrid(state: ExportableState): Promise<void> {
 			const destX = col * (cellW + gapPx);
 			const destY = row * (cellH + gapPx);
 			ctx.drawImage(media.bitmap, sx, sy, sw, sh, destX, destY, cellW, cellH);
+
+			if (borderWidth > 0) {
+				ctx.fillStyle = borderColor;
+				const b = borderWidth;
+				ctx.fillRect(destX, destY, cellW, b);
+				ctx.fillRect(destX, destY + cellH - b, cellW, b);
+				ctx.fillRect(destX, destY, b, cellH);
+				ctx.fillRect(destX + cellW - b, destY, b, cellH);
+			}
 		}
 	}
 
+	return canvas;
+}
+
+async function downloadCanvas(canvas: HTMLCanvasElement, filename: string): Promise<void> {
 	const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
 	if (!blob) throw new Error('Export failed: canvas.toBlob returned null');
 
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');
 	a.href = url;
-	a.download = `photogrid-${preset.width}x${preset.height}.png`;
+	a.download = filename;
 	document.body.appendChild(a);
 	a.click();
 	a.remove();
 	URL.revokeObjectURL(url);
+}
+
+export async function exportGrid(state: ExportableState, mediaLibrary: MediaImage[]): Promise<void> {
+	const canvas = buildGridCanvas(state, mediaLibrary);
+	await downloadCanvas(canvas, `photogrid-${state.preset.width}x${state.preset.height}.png`);
+}
+
+export async function exportAllGrids(
+	documents: ExportableState[],
+	mediaLibrary: MediaImage[]
+): Promise<void> {
+	for (let i = 0; i < documents.length; i++) {
+		const state = documents[i];
+		const canvas = buildGridCanvas(state, mediaLibrary);
+		await downloadCanvas(canvas, `photogrid-${i + 1}-${state.preset.width}x${state.preset.height}.png`);
+		if (i < documents.length - 1) {
+			await new Promise((resolve) => setTimeout(resolve, 300));
+		}
+	}
 }

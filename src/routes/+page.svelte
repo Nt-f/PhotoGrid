@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { gridState } from '$lib/state/grid-state.svelte';
 	import Toolbar from '$lib/components/Toolbar.svelte';
+	import GridTabs from '$lib/components/GridTabs.svelte';
 	import MediaLibrary from '$lib/components/MediaLibrary.svelte';
 	import GridCanvas from '$lib/components/GridCanvas.svelte';
 	import ContextMenu from '$lib/components/ContextMenu.svelte';
@@ -28,6 +29,16 @@
 			return;
 		}
 
+		if (e.key === '[') {
+			e.preventDefault();
+			gridState.switchTo(gridState.activeIndex - 1);
+			return;
+		} else if (e.key === ']') {
+			e.preventDefault();
+			gridState.switchTo(gridState.activeIndex + 1);
+			return;
+		}
+
 		if (!gridState.selected) return;
 
 		if (e.key === '+' || e.key === '=') {
@@ -51,6 +62,7 @@
 
 <div class="flex h-screen flex-col bg-neutral-950 text-neutral-100">
 	<Toolbar />
+	<GridTabs />
 	<div class="flex min-h-0 flex-1">
 		<MediaLibrary />
 		<main class="flex-1 overflow-y-auto p-6">

@@ -6,8 +6,17 @@
 		row,
 		col,
 		displayCellW,
-		displayCellH
-	}: { row: number; col: number; displayCellW: number; displayCellH: number } = $props();
+		displayCellH,
+		displayBorderPx,
+		borderColor
+	}: {
+		row: number;
+		col: number;
+		displayCellW: number;
+		displayCellH: number;
+		displayBorderPx: number;
+		borderColor: string;
+	} = $props();
 
 	const placement = $derived(gridState.placementAt(row, col));
 	const media = $derived(
@@ -120,5 +129,11 @@
 				<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
 			</svg>
 		</div>
+	{/if}
+	{#if media && displayBorderPx > 0}
+		<div
+			class="pointer-events-none absolute inset-0"
+			style="box-shadow: inset 0 0 0 {displayBorderPx}px {borderColor};"
+		></div>
 	{/if}
 </div>

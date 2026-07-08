@@ -1,6 +1,11 @@
 packages:
   - "."
 
+allowBuilds:
+  esbuild: false
+  sharp: false
+  workerd: false
+
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
   - esbuild
